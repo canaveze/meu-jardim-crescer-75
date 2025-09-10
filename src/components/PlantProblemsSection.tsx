@@ -150,40 +150,40 @@ export const PlantProblemsSection = ({
       // Map selected symptoms to database columns
       selectedSymptoms.forEach(symptomId => {
         switch (symptomId) {
-          case 'folhas-murchas':
+          case 'leaf-wilted':
             symptomData.Folhas_murchas = true;
             break;
-          case 'folhas-amareladas':
+          case 'leaf-yellow':
             symptomData.Folhas_amareladas = true;
             break;
-          case 'manchas-marrons':
+          case 'leaf-brown-spots':
             symptomData.Manchas_marrons = true;
             break;
-          case 'manchas-alaranjadas':
+          case 'leaf-orange-spots':
             symptomData.Manchas_alaranjadas = true;
             break;
-          case 'folhas-deformadas':
+          case 'leaf-deformed':
             symptomData.Folhas_deformadas = true;
             break;
-          case 'solo-encharcado':
+          case 'soil-waterlogged':
             symptomData['Solo _encharcado'] = true;
             break;
-          case 'solo-seco':
+          case 'soil-dry':
             symptomData.Solo_seco = true;
             break;
-          case 'pulgoes':
+          case 'pest-aphids':
             symptomData.Pulgoes = true;
             break;
-          case 'moscas-brancas':
+          case 'pest-whiteflies':
             symptomData['Moscas-brancas'] = true;
             break;
-          case 'acaros':
+          case 'pest-mites':
             symptomData.Acaros = true;
             break;
-          case 'fungos':
+          case 'pest-fungus':
             symptomData.Fungos = true;
             break;
-          case 'mofo':
+          case 'pest-mold':
             symptomData.Mofo = true;
             break;
         }
@@ -272,18 +272,18 @@ export const PlantProblemsSection = ({
     const selectedSymptomIds: string[] = [];
     
     // Map database columns back to symptom IDs
-    if (report.Folhas_murchas) selectedSymptomIds.push('folhas-murchas');
-    if (report.Folhas_amareladas) selectedSymptomIds.push('folhas-amareladas');
-    if (report.Manchas_marrons) selectedSymptomIds.push('manchas-marrons');
-    if (report.Manchas_alaranjadas) selectedSymptomIds.push('manchas-alaranjadas');
-    if (report.Folhas_deformadas) selectedSymptomIds.push('folhas-deformadas');
-    if (report.Solo_seco) selectedSymptomIds.push('solo-seco');
-    if (report['Solo _encharcado']) selectedSymptomIds.push('solo-encharcado');
-    if (report.Pulgoes) selectedSymptomIds.push('pulgoes');
-    if (report['Moscas-brancas']) selectedSymptomIds.push('moscas-brancas');
-    if (report.Acaros) selectedSymptomIds.push('acaros');
-    if (report.Fungos) selectedSymptomIds.push('fungos');
-    if (report.Mofo) selectedSymptomIds.push('mofo');
+    if (report.Folhas_murchas) selectedSymptomIds.push('leaf-wilted');
+    if (report.Folhas_amareladas) selectedSymptomIds.push('leaf-yellow');
+    if (report.Manchas_marrons) selectedSymptomIds.push('leaf-brown-spots');
+    if (report.Manchas_alaranjadas) selectedSymptomIds.push('leaf-orange-spots');
+    if (report.Folhas_deformadas) selectedSymptomIds.push('leaf-deformed');
+    if (report.Solo_seco) selectedSymptomIds.push('soil-dry');
+    if (report['Solo _encharcado']) selectedSymptomIds.push('soil-waterlogged');
+    if (report.Pulgoes) selectedSymptomIds.push('pest-aphids');
+    if (report['Moscas-brancas']) selectedSymptomIds.push('pest-whiteflies');
+    if (report.Acaros) selectedSymptomIds.push('pest-mites');
+    if (report.Fungos) selectedSymptomIds.push('pest-fungus');
+    if (report.Mofo) selectedSymptomIds.push('pest-mold');
 
     const selectedSymptomObjects = symptoms.filter(s => selectedSymptomIds.includes(s.id));
     
