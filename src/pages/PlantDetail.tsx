@@ -17,11 +17,32 @@ interface ExtendedTask extends Task {
 }
 
 const defaultTasks: Omit<Task, 'id' | 'completed' | 'completedCount'>[] = [
-  { name: "Regar a planta", icon: <Droplets className="w-4 h-4" /> },
-  { name: "Expor ao sol", icon: <Sun className="w-4 h-4" /> },
-  { name: "Podar folhas secas", icon: <Scissors className="w-4 h-4" /> },
-  { name: "Verificar pragas", icon: <Bug className="w-4 h-4" /> }
+  { name: "Regar a planta", icon: "droplets" },
+  { name: "Expor ao sol", icon: "sun" },
+  { name: "Podar folhas secas", icon: "scissors" },
+  { name: "Verificar pragas", icon: "bug" }
 ];
+
+const renderTaskIcon = (icon: ExtendedTask['icon']) => {
+  if (typeof icon !== 'string') return icon;
+  switch (icon) {
+    case 'droplets': return <Droplets className="w-4 h-4" />;
+    case 'sun': return <Sun className="w-4 h-4" />;
+    case 'scissors': return <Scissors className="w-4 h-4" />;
+    case 'bug': return <Bug className="w-4 h-4" />;
+    default: return <Droplets className="w-4 h-4" />;
+  }
+};
+
+const inferIconNameFromTask = (task: ExtendedTask): string => {
+  switch (task.name) {
+    case "Regar a planta": return "droplets";
+    case "Expor ao sol": return "sun";
+    case "Podar folhas secas": return "scissors";
+    case "Verificar pragas": return "bug";
+    default: return "droplets";
+  }
+};
 
 export const PlantDetail = () => {
   const { id } = useParams();
@@ -45,7 +66,13 @@ export const PlantDetail = () => {
     const savedTasks = localStorage.getItem(tasksKey);
     
     if (savedTasks) {
-      setTasks(JSON.parse(savedTasks));
+      const parsed: ExtendedTask[] = JSON.parse(savedTasks);
+      const normalized = parsed.map((task) => {
+        const icon = typeof (task as any).icon === 'string' ? (task as any).icon : inferIconNameFromTask(task as ExtendedTask);
+        return { ...task, icon } as ExtendedTask;
+      });
+      setTasks(normalized);
+      localStorage.setItem(tasksKey, JSON.stringify(normalized));
     } else {
       const initialTasks = defaultTasks.map((task, index) => ({
         ...task,
@@ -310,7 +337,7 @@ export const PlantDetail = () => {
                           task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
                         }`}
                       >
-                        {task.icon}
+                        {renderTaskIcon(task.icon)}
                         <div className="flex-1">
                           <div>{getTaskDisplayText(task)}</div>
                           {task.frequency && (
