@@ -2,15 +2,36 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlantCard } from "@/components/PlantCard";
 import { AddPlantDialog } from "@/components/AddPlantDialog";
+import { AuthGuard } from "@/components/AuthGuard";
 import { Plant } from "@/types/plant";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Leaf, Search } from "lucide-react";
+import { Leaf, Search, LogOut } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
   const navigate = useNavigate();
   const [plants, setPlants] = useState<Plant[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const { toast } = useToast();
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast({
+        title: "Erro ao sair",
+        description: error.message,
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Logout realizado",
+        description: "Até logo!",
+      });
+      navigate("/auth");
+    }
+  };
 
   useEffect(() => {
     // Load plants from localStorage
@@ -40,22 +61,32 @@ const Index = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-earth">
-      <div className="container mx-auto p-4 max-w-6xl">
-        {/* Header */}
-        <div className="text-center mb-8 pt-6">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center">
-              <Leaf className="w-6 h-6 text-primary-foreground" />
+    <AuthGuard>
+      <div className="min-h-screen bg-gradient-earth">
+        <div className="container mx-auto p-4 max-w-6xl">
+          {/* Header */}
+          <div className="text-center mb-8 pt-6">
+            <div className="flex items-center justify-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center">
+                <Leaf className="w-6 h-6 text-primary-foreground" />
+              </div>
+              <h1 className="text-4xl font-bold text-foreground">Meu Jardim</h1>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleSignOut}
+                className="ml-4"
+                title="Sair"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
             </div>
-            <h1 className="text-4xl font-bold text-foreground">Meu Jardim</h1>
+            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+              Cuide das suas plantas com carinho e acompanhe o crescimento delas
+            </p>
           </div>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Cuide das suas plantas com carinho e acompanhe o crescimento delas
-          </p>
-        </div>
 
-        {/* Action Bar */}
+          {/* Action Bar */}
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-between mb-8">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
@@ -137,8 +168,9 @@ const Index = () => {
             </div>
           </div>
         )}
+        </div>
       </div>
-    </div>
+    </AuthGuard>
   );
 };
 

@@ -8,6 +8,7 @@ import { ArrowLeft, Droplets, Sun, Scissors, Bug, Settings, Plus, Clock } from "
 import { PlantGrowthAnimation } from "@/components/PlantGrowthAnimation";
 import { PlantProblemsSection } from "@/components/PlantProblemsSection";
 import { TaskFrequencySelector } from "@/components/TaskFrequencySelector";
+import { AuthGuard } from "@/components/AuthGuard";
 import { Plant, Task, TaskFrequency, Problem } from "@/types/plant";
 import { toast } from "sonner";
 
@@ -214,8 +215,9 @@ export const PlantDetail = () => {
   const completedTasksCount = tasks.filter(t => t.completed).length;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-4 max-w-6xl">
+    <AuthGuard>
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto p-4 max-w-6xl">
         {/* Header */}
         <div className="flex items-center gap-4 mb-6">
           <Button
@@ -355,7 +357,8 @@ export const PlantDetail = () => {
             />
           </div>
         </div>
+        </div>
       </div>
-    </div>
+    </AuthGuard>
   );
 };
