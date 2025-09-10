@@ -24,11 +24,13 @@ interface DatabaseReport {
 interface PlantProblemsSectionProps {
   plantId: string;
   onHealthChange: (healthPoints: number) => void;
+  onTasksAdded?: () => void;
 }
 
 export const PlantProblemsSection = ({ 
   plantId, 
-  onHealthChange 
+  onHealthChange,
+  onTasksAdded 
 }: PlantProblemsSectionProps) => {
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [showReport, setShowReport] = useState<CareReport | null>(null);
@@ -222,6 +224,11 @@ export const PlantProblemsSection = ({
       // Reload reports and update health
       await loadReports();
       
+      // Notify parent component about new tasks
+      if (selectedTasks && selectedTasks.length > 0 && onTasksAdded) {
+        onTasksAdded();
+      }
+      
       // Clear states
       setSelectedSymptoms([]);
       setPendingReport(null);
@@ -327,7 +334,7 @@ export const PlantProblemsSection = ({
           <div className="space-y-3">
             <h4 className="text-sm font-medium text-muted-foreground">Relatórios de Problemas</h4>
             {reports.map((report) => (
-              <div key={report.id} className="flex items-center justify-between p-3 border border-destructive/20 rounded-lg bg-destructive/5">
+              <div key={report.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 border border-destructive/20 rounded-lg bg-destructive/5">
                 <div className="flex items-center gap-2">
                   <Badge variant={report.is_resolved ? "secondary" : "destructive"} className="gap-1">
                     {report.is_resolved ? <CheckCircle className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
@@ -337,7 +344,7 @@ export const PlantProblemsSection = ({
                     {new Date(report.created_at).toLocaleDateString()}
                   </span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 self-end sm:self-auto">
                   <Button
                     size="sm"
                     variant="ghost"
@@ -434,7 +441,12 @@ export const PlantProblemsSection = ({
 
               if (error) throw error;
 
-              toast.success(`${tasks.length} tarefa${tasks.length > 1 ? 's' : ''} de saúde adicionada${tasks.length > 1 ? 's' : ''}!`);
+               toast.success(`${tasks.length} tarefa${tasks.length > 1 ? 's' : ''} de saúde adicionada${tasks.length > 1 ? 's' : ''}!`);
+               
+               // Notify parent component about new tasks
+               if (onTasksAdded) {
+                 onTasksAdded();
+               }
             } catch (error: any) {
               console.error('Error generating health tasks:', error);
               toast.error("Erro ao gerar tarefas de saúde");

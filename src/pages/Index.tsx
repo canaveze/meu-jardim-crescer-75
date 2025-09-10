@@ -134,6 +134,48 @@ const Index = () => {
     navigate(`/plant/${plant.id}`);
   };
 
+  const handleDeletePlant = async (plantId: string, event: React.MouseEvent) => {
+    event.stopPropagation();
+    
+    if (!confirm("Tem certeza que deseja deletar esta planta?")) {
+      return;
+    }
+
+    try {
+      // First delete all related tasks
+      await supabase
+        .from('tarefas')
+        .delete()
+        .eq('idplanta', parseInt(plantId));
+
+      // Then delete all related reports
+      await supabase
+        .from('relatorios')
+        .delete()
+        .eq('plant_id', parseInt(plantId));
+
+      // Finally delete the plant
+      const { error } = await supabase
+        .from('plantas')
+        .delete()
+        .eq('id', parseInt(plantId));
+
+      if (error) throw error;
+
+      // Remove from local state
+      setPlants(prev => prev.filter(plant => plant.id !== plantId));
+      toast.success("Planta deletada com sucesso!");
+
+    } catch (error: any) {
+      console.error('Error deleting plant:', error);
+      uiToast({
+        title: "Erro ao deletar planta",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   const filteredPlants = plants.filter(plant =>
     plant.species.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -220,6 +262,7 @@ const Index = () => {
                 <PlantCard
                   plant={plant}
                   onClick={() => handlePlantClick(plant)}
+                  onDelete={(e) => handleDeletePlant(plant.id, e)}
                 />
               </div>
             ))}

@@ -456,6 +456,7 @@ export const PlantDetail = () => {
               <PlantProblemsSection
                 plantId={id!}
                 onHealthChange={setPlantHealth}
+                onTasksAdded={loadPlantData}
               />
             </div>
 

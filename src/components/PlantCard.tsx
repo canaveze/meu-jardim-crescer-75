@@ -1,15 +1,17 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Leaf, Ruler, Palette } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Leaf, Ruler, Palette, Trash2 } from "lucide-react";
 
 import { Plant } from "@/types/plant";
 
 interface PlantCardProps {
   plant: Plant;
   onClick: () => void;
+  onDelete?: (event: React.MouseEvent) => void;
 }
 
-export const PlantCard = ({ plant, onClick }: PlantCardProps) => {
+export const PlantCard = ({ plant, onClick, onDelete }: PlantCardProps) => {
   return (
     <Card 
       className="cursor-pointer transform transition-all duration-300 hover:scale-105 hover:shadow-lg bg-gradient-earth border-border/50 overflow-hidden"
@@ -20,7 +22,7 @@ export const PlantCard = ({ plant, onClick }: PlantCardProps) => {
           <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
             <Leaf className="w-5 h-5 text-primary-foreground" />
           </div>
-          <div>
+          <div className="flex-1">
             <h3 className="font-semibold text-card-foreground text-lg">
               {plant.species}
             </h3>
@@ -28,6 +30,17 @@ export const PlantCard = ({ plant, onClick }: PlantCardProps) => {
               Planta #{plant.id.slice(0, 8)}
             </p>
           </div>
+          {onDelete && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={onDelete}
+              className="text-destructive hover:text-destructive hover:bg-destructive/10"
+              title="Deletar planta"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          )}
         </div>
         
         <div className="space-y-2">
