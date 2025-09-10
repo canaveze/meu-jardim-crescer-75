@@ -19,25 +19,28 @@ export type Database = {
           altura: number | null
           created_at: string
           especie: string | null
+          health_points: number | null
           id: number
           idade: number | null
-          user_id: number
+          user_id: string
         }
         Insert: {
           altura?: number | null
           created_at?: string
           especie?: string | null
+          health_points?: number | null
           id?: number
           idade?: number | null
-          user_id: number
+          user_id: string
         }
         Update: {
           altura?: number | null
           created_at?: string
           especie?: string | null
+          health_points?: number | null
           id?: number
           idade?: number | null
-          user_id?: number
+          user_id?: string
         }
         Relationships: []
       }
@@ -51,11 +54,13 @@ export type Database = {
           Folhas_murchas: boolean | null
           Fungos: boolean | null
           id: number
+          is_resolved: boolean | null
           Manchas_alaranjadas: boolean | null
           Manchas_marrons: boolean | null
           Mofo: boolean | null
           "Moscas-brancas": boolean | null
           num_sintomas: number | null
+          plant_id: number | null
           preventiva: string | null
           Pulgoes: boolean | null
           "Solo _encharcado": boolean | null
@@ -70,11 +75,13 @@ export type Database = {
           Folhas_murchas?: boolean | null
           Fungos?: boolean | null
           id?: number
+          is_resolved?: boolean | null
           Manchas_alaranjadas?: boolean | null
           Manchas_marrons?: boolean | null
           Mofo?: boolean | null
           "Moscas-brancas"?: boolean | null
           num_sintomas?: number | null
+          plant_id?: number | null
           preventiva?: string | null
           Pulgoes?: boolean | null
           "Solo _encharcado"?: boolean | null
@@ -89,11 +96,13 @@ export type Database = {
           Folhas_murchas?: boolean | null
           Fungos?: boolean | null
           id?: number
+          is_resolved?: boolean | null
           Manchas_alaranjadas?: boolean | null
           Manchas_marrons?: boolean | null
           Mofo?: boolean | null
           "Moscas-brancas"?: boolean | null
           num_sintomas?: number | null
+          plant_id?: number | null
           preventiva?: string | null
           Pulgoes?: boolean | null
           "Solo _encharcado"?: boolean | null
@@ -103,24 +112,33 @@ export type Database = {
       }
       tarefas: {
         Row: {
+          completed: boolean | null
           created_at: string
           id: number
           idplanta: number | null
+          is_health_task: boolean | null
           quantidade: number | null
+          report_id: number | null
           tarefa: string | null
         }
         Insert: {
+          completed?: boolean | null
           created_at?: string
           id?: number
           idplanta?: number | null
+          is_health_task?: boolean | null
           quantidade?: number | null
+          report_id?: number | null
           tarefa?: string | null
         }
         Update: {
+          completed?: boolean | null
           created_at?: string
           id?: number
           idplanta?: number | null
+          is_health_task?: boolean | null
           quantidade?: number | null
+          report_id?: number | null
           tarefa?: string | null
         }
         Relationships: []
