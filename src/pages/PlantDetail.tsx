@@ -408,7 +408,7 @@ export const PlantDetail = () => {
             </div>
             {/* Health Points Display */}
             <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-lg border">
-              <Heart className={`w-5 h-5 ${plantHealth === 0 ? 'text-destructive' : plantHealth <= 3 ? 'text-yellow-500' : 'text-red-500'}`} />
+              <Heart className={`w-5 h-5 ${plantHealth === 0 ? 'text-destructive' : plantHealth <= 3 ? 'text-sun' : 'text-primary'}`} />
               <span className={`font-semibold ${plantHealth === 0 ? 'text-destructive' : 'text-foreground'}`}>
                 {plantHealth}/12
               </span>

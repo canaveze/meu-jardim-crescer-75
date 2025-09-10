@@ -74,9 +74,9 @@ export const PlantProblemsSection = ({
       
       setReports(data || []);
       
-      // Calculate health based on unresolved reports
-      const unresolvedCount = (data || []).filter(r => !r.is_resolved).length;
-      const healthPoints = Math.max(0, 12 - unresolvedCount);
+      // Calculate health based on total unresolved problems (sum of symptoms)
+      const unresolvedProblems = (data || []).filter(r => !r.is_resolved).reduce((sum, r) => sum + (r.num_sintomas || 0), 0);
+      const healthPoints = Math.max(0, 12 - unresolvedProblems);
       onHealthChange(healthPoints);
     } catch (error: any) {
       console.error('Error loading reports:', error);
@@ -119,11 +119,8 @@ export const PlantProblemsSection = ({
           case 'folhas-deformadas':
             symptomData.Folhas_deformadas = true;
             break;
-          case 'solo-seco':
-            symptomData.Solo_seco = true;
-            break;
           case 'solo-encharcado':
-            symptomData.Solo_encharcado = true;
+            symptomData['Solo _encharcado'] = true;
             break;
           case 'pulgoes':
             symptomData.Pulgoes = true;
@@ -184,12 +181,22 @@ export const PlantProblemsSection = ({
 
   const resolveReport = async (reportId: number) => {
     try {
-      const { error } = await supabase
+      // Mark report as resolved
+      const { error: reportError } = await supabase
         .from('relatorios')
         .update({ is_resolved: true })
         .eq('id', reportId);
 
-      if (error) throw error;
+      if (reportError) throw reportError;
+
+      // Mark all related health tasks as completed
+      const { error: tasksError } = await supabase
+        .from('tarefas')
+        .update({ completed: true })
+        .eq('report_id', reportId)
+        .eq('is_health_task', true);
+
+      if (tasksError) throw tasksError;
 
       // Reload reports and update health
       await loadReports();
