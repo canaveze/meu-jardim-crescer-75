@@ -2,13 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Leaf, Ruler, Palette } from "lucide-react";
 
-export interface Plant {
-  id: string;
-  species: string;
-  age: number;
-  height: number;
-  color: string;
-}
+import { Plant } from "@/types/plant";
 
 interface PlantCardProps {
   plant: Plant;

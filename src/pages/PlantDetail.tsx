@@ -4,19 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Droplets, Sun, Scissors, Bug } from "lucide-react";
+import { ArrowLeft, Droplets, Sun, Scissors, Bug, Settings, Plus, Clock } from "lucide-react";
 import { PlantGrowthAnimation } from "@/components/PlantGrowthAnimation";
-import { Plant } from "@/components/PlantCard";
+import { PlantProblemsSection } from "@/components/PlantProblemsSection";
+import { TaskFrequencySelector } from "@/components/TaskFrequencySelector";
+import { Plant, Task, TaskFrequency, Problem } from "@/types/plant";
 import { toast } from "sonner";
 
-interface Task {
-  id: string;
-  name: string;
-  completed: boolean;
-  icon: React.ReactNode;
+interface ExtendedTask extends Task {
+  showFrequencySelector?: boolean;
 }
 
-const defaultTasks: Omit<Task, 'id' | 'completed'>[] = [
+const defaultTasks: Omit<Task, 'id' | 'completed' | 'completedCount'>[] = [
   { name: "Regar a planta", icon: <Droplets className="w-4 h-4" /> },
   { name: "Expor ao sol", icon: <Sun className="w-4 h-4" /> },
   { name: "Podar folhas secas", icon: <Scissors className="w-4 h-4" /> },
@@ -28,7 +27,8 @@ export const PlantDetail = () => {
   const navigate = useNavigate();
   
   const [plant, setPlant] = useState<Plant | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [tasks, setTasks] = useState<ExtendedTask[]>([]);
+  const [problems, setProblems] = useState<Problem[]>([]);
 
   useEffect(() => {
     // Get plants from localStorage
@@ -49,33 +49,143 @@ export const PlantDetail = () => {
       const initialTasks = defaultTasks.map((task, index) => ({
         ...task,
         id: `task-${index}`,
-        completed: false
+        completed: false,
+        completedCount: 0
       }));
       setTasks(initialTasks);
       localStorage.setItem(tasksKey, JSON.stringify(initialTasks));
+    }
+
+    // Load problems
+    const problemsKey = `myGarden_problems_${id}`;
+    const savedProblems = localStorage.getItem(problemsKey);
+    if (savedProblems) {
+      setProblems(JSON.parse(savedProblems));
     }
   }, [id]);
 
   const handleTaskToggle = (taskId: string) => {
     setTasks(prevTasks => {
-      const updatedTasks = prevTasks.map(task => 
-        task.id === taskId ? { ...task, completed: !task.completed } : task
-      );
+      const updatedTasks = prevTasks.map(task => {
+        if (task.id !== taskId) return task;
+        
+        const newCompleted = !task.completed;
+        let newCompletedCount = task.completedCount || 0;
+        
+        // Handle frequency-based completion
+        if (task.frequency && newCompleted) {
+          newCompletedCount += 1;
+          const isFullyCompleted = newCompletedCount >= task.frequency.amount;
+          
+          return {
+            ...task,
+            completed: isFullyCompleted,
+            completedCount: newCompletedCount
+          };
+        } else if (!newCompleted) {
+          // Reset when unchecked
+          return {
+            ...task,
+            completed: false,
+            completedCount: 0
+          };
+        }
+        
+        return {
+          ...task,
+          completed: newCompleted,
+          completedCount: newCompleted ? newCompletedCount + 1 : 0
+        };
+      });
       
       const tasksKey = `myGarden_tasks_${id}`;
       localStorage.setItem(tasksKey, JSON.stringify(updatedTasks));
       
-      const completedCount = updatedTasks.filter(t => t.completed).length;
       const task = updatedTasks.find(t => t.id === taskId);
       
       if (task?.completed) {
         toast.success("Tarefa concluída! 🌱");
+      } else if (task?.frequency && (task.completedCount || 0) > 0) {
+        const remaining = task.frequency.amount - (task.completedCount || 0);
+        toast.info(`Progresso: ${task.completedCount}/${task.frequency.amount} (faltam ${remaining})`);
       } else {
         toast.info("Tarefa desmarcada");
       }
       
       return updatedTasks;
     });
+  };
+
+  const handleTaskFrequencyChange = (taskId: string, frequency: TaskFrequency) => {
+    setTasks(prevTasks => {
+      const updatedTasks = prevTasks.map(task =>
+        task.id === taskId 
+          ? { ...task, frequency, completed: false, completedCount: 0, showFrequencySelector: false }
+          : task
+      );
+      
+      const tasksKey = `myGarden_tasks_${id}`;
+      localStorage.setItem(tasksKey, JSON.stringify(updatedTasks));
+      
+      toast.success("Frequência da tarefa atualizada!");
+      return updatedTasks;
+    });
+  };
+
+  const handleRemoveFrequency = (taskId: string) => {
+    setTasks(prevTasks => {
+      const updatedTasks = prevTasks.map(task => {
+        if (task.id !== taskId) return task;
+        const { frequency, showFrequencySelector, ...taskWithoutFrequency } = task;
+        return { ...taskWithoutFrequency, completed: false, completedCount: 0 };
+      });
+      
+      const tasksKey = `myGarden_tasks_${id}`;
+      localStorage.setItem(tasksKey, JSON.stringify(updatedTasks));
+      
+      return updatedTasks;
+    });
+  };
+
+  const toggleFrequencySelector = (taskId: string) => {
+    setTasks(prevTasks => 
+      prevTasks.map(task => 
+        task.id === taskId 
+          ? { ...task, showFrequencySelector: !task.showFrequencySelector }
+          : { ...task, showFrequencySelector: false }
+      )
+    );
+  };
+
+  const addNewTask = (newTask: Task) => {
+    setTasks(prevTasks => {
+      const updatedTasks = [...prevTasks, { ...newTask, showFrequencySelector: false }];
+      const tasksKey = `myGarden_tasks_${id}`;
+      localStorage.setItem(tasksKey, JSON.stringify(updatedTasks));
+      return updatedTasks;
+    });
+  };
+
+  const handleProblemsChange = (newProblems: Problem[]) => {
+    setProblems(newProblems);
+    const problemsKey = `myGarden_problems_${id}`;
+    localStorage.setItem(problemsKey, JSON.stringify(newProblems));
+  };
+
+  const getTaskProgress = (task: ExtendedTask) => {
+    if (!task.frequency) return task.completed ? 100 : 0;
+    return ((task.completedCount || 0) / task.frequency.amount) * 100;
+  };
+
+  const getTaskDisplayText = (task: ExtendedTask) => {
+    if (!task.frequency) return task.name;
+    const current = task.completedCount || 0;
+    const total = task.frequency.amount;
+    
+    const periodText = task.frequency.type === 'daily' ? 'dia' : 
+                       task.frequency.type === 'weekly' ? 'semana' : 'mês';
+    
+    return `${task.name} (${current}/${total} por ${periodText})`;
   };
 
   const getPlantStage = () => {
@@ -123,8 +233,8 @@ export const PlantDetail = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Plant Info */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Plant Info */}
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -157,35 +267,86 @@ export const PlantDetail = () => {
               </CardContent>
             </Card>
 
+            {/* Plant Problems Section */}
+            <PlantProblemsSection
+              plantId={id!}
+              problems={problems}
+              onProblemsChange={handleProblemsChange}
+            />
+          </div>
+
+          {/* Middle Column - Tasks */}
+          <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Tarefas Diárias</CardTitle>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Tarefas Diárias</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {/* Add new task functionality */}}
+                    className="gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Nova Tarefa
+                  </Button>
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-4">
                 {tasks.map((task) => (
-                  <div key={task.id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 hover:bg-accent/30 transition-colors">
-                    <Checkbox
-                      id={task.id}
-                      checked={task.completed}
-                      onCheckedChange={() => handleTaskToggle(task.id)}
-                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                    />
-                    <label
-                      htmlFor={task.id}
-                      className={`flex-1 flex items-center gap-2 cursor-pointer ${
-                        task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
-                      }`}
-                    >
-                      {task.icon}
-                      {task.name}
-                    </label>
+                  <div key={task.id} className="space-y-3">
+                    <div className="flex items-center gap-3 p-3 rounded-lg border border-border/50 hover:bg-accent/30 transition-colors">
+                      <Checkbox
+                        id={task.id}
+                        checked={task.completed}
+                        onCheckedChange={() => handleTaskToggle(task.id)}
+                        className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      />
+                      <label
+                        htmlFor={task.id}
+                        className={`flex-1 flex items-center gap-2 cursor-pointer ${
+                          task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
+                        }`}
+                      >
+                        {task.icon}
+                        <div className="flex-1">
+                          <div>{getTaskDisplayText(task)}</div>
+                          {task.frequency && (
+                            <div className="w-full bg-secondary rounded-full h-1.5 mt-1">
+                              <div 
+                                className="bg-primary h-1.5 rounded-full transition-all duration-300"
+                                style={{ width: `${getTaskProgress(task)}%` }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </label>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => toggleFrequencySelector(task.id)}
+                        className="gap-1 text-muted-foreground hover:text-foreground"
+                      >
+                        {task.frequency ? <Clock className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
+                      </Button>
+                    </div>
+
+                    {task.showFrequencySelector && (
+                      <div className="pl-6">
+                        <TaskFrequencySelector
+                          frequency={task.frequency}
+                          onFrequencyChange={(freq) => handleTaskFrequencyChange(task.id, freq)}
+                          onRemoveFrequency={() => handleRemoveFrequency(task.id)}
+                        />
+                      </div>
+                    )}
                   </div>
                 ))}
               </CardContent>
             </Card>
           </div>
 
-          {/* Plant Animation */}
+          {/* Right Column - Plant Animation */}
           <div className="lg:sticky lg:top-4">
             <PlantGrowthAnimation
               stage={getPlantStage()}

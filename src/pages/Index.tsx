@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { PlantCard, Plant } from "@/components/PlantCard";
+import { PlantCard } from "@/components/PlantCard";
 import { AddPlantDialog } from "@/components/AddPlantDialog";
+import { Plant } from "@/types/plant";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Leaf, Search } from "lucide-react";
