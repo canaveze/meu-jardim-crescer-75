@@ -110,7 +110,7 @@ export const PlantDetail = () => {
           name: dbTask.tarefa || '',
           completed: dbTask.completed || false,
           icon: getIconForTask(dbTask.tarefa || ''),
-          frequency: dbTask.quantidade ? {
+          frequency: dbTask.quantidade && !dbTask.is_health_task ? {
             type: 'daily' as const,
             amount: dbTask.quantidade
           } : undefined,
