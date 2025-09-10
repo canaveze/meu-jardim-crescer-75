@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, Droplets, Sun, Scissors, Bug, Settings, Plus, Clock, Heart } from "lucide-react";
 import { PlantGrowthAnimation } from "@/components/PlantGrowthAnimation";
 import { PlantProblemsSection } from "@/components/PlantProblemsSection";
+import { AddTaskModal } from "@/components/AddTaskModal";
 import { TaskFrequencySelector } from "@/components/TaskFrequencySelector";
 import { AuthGuard } from "@/components/AuthGuard";
 import { Plant, Task, TaskFrequency } from "@/types/plant";
@@ -59,6 +60,7 @@ export const PlantDetail = () => {
   const [tasks, setTasks] = useState<ExtendedTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [plantHealth, setPlantHealth] = useState<number>(12);
+  const [showAddTaskModal, setShowAddTaskModal] = useState(false);
 
   const getIconForTask = (taskName: string): string => {
     if (taskName.toLowerCase().includes('regar')) return 'droplets';
@@ -466,10 +468,7 @@ export const PlantDetail = () => {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => {
-                        const taskName = prompt("Nome da nova tarefa:");
-                        if (taskName) addNewTask(taskName);
-                      }}
+                      onClick={() => setShowAddTaskModal(true)}
                       className="gap-1"
                     >
                       <Plus className="w-4 h-4" />
@@ -555,6 +554,13 @@ export const PlantDetail = () => {
             </div>
           </div>
         </div>
+
+        {/* Add Task Modal */}
+        <AddTaskModal
+          open={showAddTaskModal}
+          onClose={() => setShowAddTaskModal(false)}
+          onAddTask={addNewTask}
+        />
       </div>
     </AuthGuard>
   );
