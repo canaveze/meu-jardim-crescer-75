@@ -47,6 +47,19 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Garden theme colors
+        earth: {
+          DEFAULT: "hsl(var(--earth))",
+          foreground: "hsl(var(--earth-foreground))",
+        },
+        leaf: {
+          DEFAULT: "hsl(var(--leaf))",
+          light: "hsl(var(--leaf-light))",
+        },
+        soil: "hsl(var(--soil))",
+        bark: "hsl(var(--bark))",
+        flower: "hsl(var(--flower))",
+        sun: "hsl(var(--sun))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
@@ -63,7 +76,30 @@ export default {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      backgroundImage: {
+        'gradient-primary': 'var(--gradient-primary)',
+        'gradient-earth': 'var(--gradient-earth)',
+        'gradient-growth': 'var(--gradient-growth)',
+      },
+      transitionTimingFunction: {
+        'smooth': 'var(--transition-smooth)',
+        'bounce': 'var(--transition-bounce)',
+      },
       keyframes: {
+        'grow': {
+          '0%': { transform: 'scale(0.8)', opacity: '0.6' },
+          '50%': { transform: 'scale(1.05)' },
+          '100%': { transform: 'scale(1)', opacity: '1' },
+        },
+        'sprout': {
+          '0%': { transform: 'translateY(10px) scale(0)', opacity: '0' },
+          '50%': { transform: 'translateY(5px) scale(1.1)' },
+          '100%': { transform: 'translateY(0) scale(1)', opacity: '1' },
+        },
+        'float': {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-5px)' },
+        },
         "accordion-down": {
           from: {
             height: "0",
@@ -84,6 +120,9 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "grow": "grow 0.6s ease-out",
+        "sprout": "sprout 0.8s ease-out",
+        "float": "float 3s ease-in-out infinite",
       },
     },
   },
