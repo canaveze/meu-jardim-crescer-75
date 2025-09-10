@@ -12,12 +12,18 @@ interface CareReportModalProps {
   report: CareReport;
   onClose: () => void;
   onTasksGenerated: (tasks: Task[], reportId: string) => void;
+  onSave?: () => void;
+  onCancel?: () => void;
+  isPending?: boolean;
 }
 
 export const CareReportModal = ({ 
   report, 
   onClose, 
-  onTasksGenerated 
+  onTasksGenerated,
+  onSave,
+  onCancel,
+  isPending = false
 }: CareReportModalProps) => {
   const [selectedTasks, setSelectedTasks] = useState<string[]>([]);
 
@@ -59,19 +65,32 @@ export const CareReportModal = ({
     onClose();
   };
 
-  // Combine descriptions from all symptoms
-  const combinedInfo = report.symptoms.reduce((acc, symptom) => {
-    const info = symptomDescriptions[symptom.id];
-    if (info) {
-      acc.causes.push(...info.possibleCauses);
-      acc.preventive.push(...info.preventiveMeasures);
-    }
-    return acc;
-  }, { causes: [] as string[], preventive: [] as string[] });
+  // Use report data or combine from symptoms
+  const causesToShow = report.possibleCauses && report.possibleCauses.length > 0 
+    ? report.possibleCauses 
+    : (() => {
+        const combinedInfo = report.symptoms.reduce((acc, symptom) => {
+          const info = symptomDescriptions[symptom.id];
+          if (info) {
+            acc.causes.push(...info.possibleCauses);
+          }
+          return acc;
+        }, { causes: [] as string[] });
+        return [...new Set(combinedInfo.causes)];
+      })();
 
-  // Remove duplicates
-  const uniqueCauses = [...new Set(combinedInfo.causes)];
-  const uniquePreventive = [...new Set(combinedInfo.preventive)];
+  const preventiveToShow = report.preventiveMeasures && report.preventiveMeasures.length > 0 
+    ? report.preventiveMeasures 
+    : (() => {
+        const combinedInfo = report.symptoms.reduce((acc, symptom) => {
+          const info = symptomDescriptions[symptom.id];
+          if (info) {
+            acc.preventive.push(...info.preventiveMeasures);
+          }
+          return acc;
+        }, { preventive: [] as string[] });
+        return [...new Set(combinedInfo.preventive)];
+      })();
 
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
@@ -108,7 +127,7 @@ export const CareReportModal = ({
           </Card>
 
           {/* Possible Causes */}
-          {uniqueCauses.length > 0 && (
+          {causesToShow.length > 0 && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
@@ -118,7 +137,7 @@ export const CareReportModal = ({
               </CardHeader>
               <CardContent>
                 <ul className="space-y-1 text-sm">
-                  {uniqueCauses.map((cause, index) => (
+                  {causesToShow.map((cause, index) => (
                     <li key={index} className="flex items-start gap-2">
                       <span className="text-muted-foreground">•</span>
                       {cause}
@@ -176,7 +195,7 @@ export const CareReportModal = ({
           )}
 
           {/* Preventive Measures */}
-          {uniquePreventive.length > 0 && (
+          {preventiveToShow.length > 0 && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
@@ -186,7 +205,7 @@ export const CareReportModal = ({
               </CardHeader>
               <CardContent>
                 <ul className="space-y-1 text-sm">
-                  {uniquePreventive.map((measure, index) => (
+                  {preventiveToShow.map((measure, index) => (
                     <li key={index} className="flex items-start gap-2">
                       <span className="text-muted-foreground">•</span>
                       {measure}
@@ -199,9 +218,20 @@ export const CareReportModal = ({
         </div>
 
         <div className="flex justify-end gap-2 pt-4">
-          <Button variant="outline" onClick={onClose}>
-            Fechar
-          </Button>
+          {isPending ? (
+            <>
+              <Button variant="outline" onClick={onCancel}>
+                Cancelar
+              </Button>
+              <Button onClick={onSave}>
+                Salvar Relatório
+              </Button>
+            </>
+          ) : (
+            <Button variant="outline" onClick={onClose}>
+              Fechar
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

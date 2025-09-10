@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Leaf, Droplets, Bug, FileText, CheckCircle, Eye } from "lucide-react";
-import { symptoms } from "@/data/symptoms";
+import { symptoms, symptomDescriptions } from "@/data/symptoms";
 import { Symptom, Problem, CareReport } from "@/types/plant";
 import { CareReportModal } from "./CareReportModal";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +32,7 @@ export const PlantProblemsSection = ({
 }: PlantProblemsSectionProps) => {
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [showReport, setShowReport] = useState<CareReport | null>(null);
+  const [pendingReport, setPendingReport] = useState<CareReport | null>(null);
   const [reports, setReports] = useState<DatabaseReport[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -94,11 +95,56 @@ export const PlantProblemsSection = ({
     if (selectedSymptoms.length === 0) return;
 
     try {
+      // Generate care report for preview with causes and preventive measures
+      const selectedSymptomObjects = symptoms.filter(s => selectedSymptoms.includes(s.id));
+      
+      // Combine descriptions from all symptoms
+      const combinedInfo = selectedSymptomObjects.reduce((acc, symptom) => {
+        const info = symptomDescriptions[symptom.id];
+        if (info) {
+          acc.causes.push(...info.possibleCauses);
+          acc.preventive.push(...info.preventiveMeasures);
+        }
+        return acc;
+      }, { causes: [] as string[], preventive: [] as string[] });
+
+      // Remove duplicates
+      const uniqueCauses = [...new Set(combinedInfo.causes)];
+      const uniquePreventive = [...new Set(combinedInfo.preventive)];
+      
+      const report: CareReport = {
+        id: 'pending',
+        plantId,
+        problemId: 'pending',
+        symptoms: selectedSymptomObjects,
+        description: `Foram detectados ${selectedSymptoms.length} sintomas na planta.`,
+        possibleCauses: uniqueCauses,
+        suggestedTasks: [],
+        preventiveMeasures: uniquePreventive,
+        generatedAt: new Date()
+      };
+
+      // Show report for preview
+      setPendingReport(report);
+      setShowReport(report);
+      
+    } catch (error: any) {
+      console.error('Error generating report:', error);
+      toast.error("Erro ao gerar relatório");
+    }
+  };
+
+  const saveReport = async () => {
+    if (!pendingReport) return;
+
+    try {
       // Prepare symptom data for database
       const symptomData: any = {
         plant_id: parseInt(plantId),
         num_sintomas: selectedSymptoms.length,
-        is_resolved: false
+        is_resolved: false,
+        causas: pendingReport.possibleCauses.join('\n'),
+        preventiva: pendingReport.preventiveMeasures.join('\n')
       };
 
       // Map selected symptoms to database columns
@@ -121,6 +167,9 @@ export const PlantProblemsSection = ({
             break;
           case 'solo-encharcado':
             symptomData['Solo _encharcado'] = true;
+            break;
+          case 'solo-seco':
+            symptomData.Solo_seco = true;
             break;
           case 'pulgoes':
             symptomData.Pulgoes = true;
@@ -148,35 +197,24 @@ export const PlantProblemsSection = ({
 
       if (error) throw error;
 
-      // Generate care report for display
-      const selectedSymptomObjects = symptoms.filter(s => selectedSymptoms.includes(s.id));
-      
-      const report: CareReport = {
-        id: data.id.toString(),
-        plantId,
-        problemId: data.id.toString(),
-        symptoms: selectedSymptomObjects,
-        description: `Foram detectados ${selectedSymptoms.length} sintomas na planta.`,
-        possibleCauses: [],
-        suggestedTasks: [],
-        preventiveMeasures: [],
-        generatedAt: new Date(data.created_at)
-      };
-
       // Reload reports and update health
       await loadReports();
       
-      // Show report
-      setShowReport(report);
-      
-      // Clear selection
+      // Clear states
       setSelectedSymptoms([]);
+      setPendingReport(null);
+      setShowReport(null);
       
-      toast.success("Relatório gerado com sucesso!");
+      toast.success("Relatório salvo com sucesso!");
     } catch (error: any) {
-      console.error('Error generating report:', error);
-      toast.error("Erro ao gerar relatório");
+      console.error('Error saving report:', error);
+      toast.error("Erro ao salvar relatório");
     }
+  };
+
+  const cancelReport = () => {
+    setPendingReport(null);
+    setShowReport(null);
   };
 
   const resolveReport = async (reportId: number) => {
@@ -234,9 +272,9 @@ export const PlantProblemsSection = ({
       problemId: report.id.toString(),
       symptoms: selectedSymptomObjects,
       description: `Foram detectados ${report.num_sintomas} sintomas na planta.`,
-      possibleCauses: report.causas ? [report.causas] : [],
+      possibleCauses: report.causas ? report.causas.split('\n') : [],
       suggestedTasks: [],
-      preventiveMeasures: report.preventiva ? [report.preventiva] : [],
+      preventiveMeasures: report.preventiva ? report.preventiva.split('\n') : [],
       generatedAt: new Date(report.created_at)
     };
 
@@ -354,6 +392,9 @@ export const PlantProblemsSection = ({
         <CareReportModal
           report={showReport}
           onClose={() => setShowReport(null)}
+          isPending={pendingReport !== null}
+          onSave={saveReport}
+          onCancel={cancelReport}
           onTasksGenerated={async (tasks, reportId) => {
             try {
               // Add tasks to database as health tasks
