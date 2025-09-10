@@ -76,6 +76,9 @@ export const PlantDetail = () => {
     try {
       setLoading(true);
       
+      // Check if we need to reset daily tasks (if it's a new day)
+      await resetDailyTasksIfNeeded();
+      
       // Load plant
       const { data: plantData, error: plantError } = await supabase
         .from('plantas')
@@ -128,6 +131,44 @@ export const PlantDetail = () => {
       toast.error("Erro ao carregar dados da planta");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const resetDailyTasksIfNeeded = async () => {
+    if (!id) return;
+
+    try {
+      const lastReset = localStorage.getItem(`lastReset_${id}`);
+      const today = new Date().toDateString();
+
+      if (lastReset !== today) {
+        // Reset daily tasks (set completed to false for non-health tasks)
+        const { error: resetError } = await supabase
+          .from('tarefas')
+          .update({ completed: false })
+          .eq('idplanta', parseInt(id))
+          .eq('is_health_task', false);
+
+        if (resetError) throw resetError;
+
+        // Remove health tasks from previous days (delete them)
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        
+        const { error: deleteError } = await supabase
+          .from('tarefas')
+          .delete()
+          .eq('idplanta', parseInt(id))
+          .eq('is_health_task', true)
+          .lt('created_at', yesterday.toISOString());
+
+        if (deleteError) throw deleteError;
+
+        // Save today as last reset date
+        localStorage.setItem(`lastReset_${id}`, today);
+      }
+    } catch (error: any) {
+      console.error('Error resetting daily tasks:', error);
     }
   };
 
@@ -351,12 +392,17 @@ export const PlantDetail = () => {
     if (plantHealth === 0) return 'dead';
     
     const completedTasks = tasks.filter(t => t.completed).length;
-    const progress = completedTasks / tasks.length;
+    const totalTasks = tasks.length;
+    
+    if (totalTasks === 0) return 'seed';
+    
+    const progress = completedTasks / totalTasks;
     
     if (progress === 0) return 'seed';
-    if (progress <= 0.33) return 'sprout';
-    if (progress <= 0.66) return 'sapling';
-    return 'adult';
+    if (progress < 1 && progress <= 0.33) return 'sprout';
+    if (progress < 1 && progress <= 0.66) return 'sapling';
+    if (progress === 1) return 'adult'; // Only adult when ALL tasks are completed
+    return 'sapling'; // Default fallback
   };
 
   if (loading) {

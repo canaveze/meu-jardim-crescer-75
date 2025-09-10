@@ -344,7 +344,7 @@ export const PlantProblemsSection = ({
                     {new Date(report.created_at).toLocaleDateString()}
                   </span>
                 </div>
-                <div className="flex gap-2 self-end sm:self-auto">
+                <div className="flex flex-col gap-2 self-end sm:self-auto">
                   <Button
                     size="sm"
                     variant="ghost"
