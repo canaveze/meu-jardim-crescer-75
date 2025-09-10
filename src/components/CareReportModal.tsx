@@ -12,7 +12,7 @@ interface CareReportModalProps {
   report: CareReport;
   onClose: () => void;
   onTasksGenerated: (tasks: Task[], reportId: string) => void;
-  onSave?: (selectedTasks: Task[]) => void;
+  onSave?: () => void;
   onCancel?: () => void;
   isPending?: boolean;
 }
@@ -57,16 +57,12 @@ export const CareReportModal = ({
     );
   };
 
-  const handleSaveWithTasks = () => {
-    // Get the tasks that should be saved
+  const handleGenerateTasks = () => {
     const tasksToGenerate = availableTasks.filter(task => 
       selectedTasks.includes(task.id)
     );
-    
-    // Call onSave with the selected tasks
-    if (onSave) {
-      onSave(tasksToGenerate);
-    }
+    onTasksGenerated(tasksToGenerate, report.id);
+    onClose();
   };
 
   // Use report data or combine from symptoms
@@ -152,8 +148,8 @@ export const CareReportModal = ({
             </Card>
           )}
 
-          {/* Suggested Tasks - Only show for pending reports */}
-          {availableTasks.length > 0 && isPending && (
+          {/* Suggested Tasks */}
+          {availableTasks.length > 0 && (
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
@@ -184,6 +180,16 @@ export const CareReportModal = ({
                     </div>
                   </div>
                 ))}
+                
+                {selectedTasks.length > 0 && (
+                  <Button 
+                    onClick={handleGenerateTasks}
+                    className="w-full gap-2"
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                    Adicionar {selectedTasks.length} tarefa{selectedTasks.length > 1 ? 's' : ''}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           )}
@@ -217,7 +223,7 @@ export const CareReportModal = ({
               <Button variant="outline" onClick={onCancel}>
                 Cancelar
               </Button>
-              <Button onClick={handleSaveWithTasks}>
+              <Button onClick={onSave}>
                 Salvar Relatório
               </Button>
             </>

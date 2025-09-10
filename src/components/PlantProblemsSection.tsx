@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Leaf, Droplets, Bug, FileText, CheckCircle, Eye } from "lucide-react";
 import { symptoms, symptomDescriptions } from "@/data/symptoms";
-import { Symptom, Problem, CareReport, Task } from "@/types/plant";
+import { Symptom, Problem, CareReport } from "@/types/plant";
 import { CareReportModal } from "./CareReportModal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -134,7 +134,7 @@ export const PlantProblemsSection = ({
     }
   };
 
-  const saveReport = async (selectedTasks?: Task[]) => {
+  const saveReport = async () => {
     if (!pendingReport) return;
 
     try {
@@ -197,28 +197,6 @@ export const PlantProblemsSection = ({
 
       if (error) throw error;
 
-      // If there are selected tasks, save them with the report ID
-      if (selectedTasks && selectedTasks.length > 0) {
-        const tasksToInsert = selectedTasks.map(task => ({
-          tarefa: task.name,
-          idplanta: parseInt(plantId),
-          quantidade: 1,
-          completed: false,
-          is_health_task: true,
-          report_id: data.id
-        }));
-
-        const { error: tasksError } = await supabase
-          .from('tarefas')
-          .insert(tasksToInsert);
-
-        if (tasksError) throw tasksError;
-
-        toast.success(`Relatório salvo com ${selectedTasks.length} tarefa${selectedTasks.length > 1 ? 's' : ''}!`);
-      } else {
-        toast.success("Relatório salvo com sucesso!");
-      }
-
       // Reload reports and update health
       await loadReports();
       
@@ -227,6 +205,7 @@ export const PlantProblemsSection = ({
       setPendingReport(null);
       setShowReport(null);
       
+      toast.success("Relatório salvo com sucesso!");
     } catch (error: any) {
       console.error('Error saving report:', error);
       toast.error("Erro ao salvar relatório");
