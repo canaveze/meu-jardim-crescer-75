@@ -143,27 +143,6 @@ export type Database = {
         }
         Relationships: []
       }
-      usuario: {
-        Row: {
-          created_at: string
-          email: string | null
-          id: number
-          senha: string | null
-        }
-        Insert: {
-          created_at?: string
-          email?: string | null
-          id?: number
-          senha?: string | null
-        }
-        Update: {
-          created_at?: string
-          email?: string | null
-          id?: number
-          senha?: string | null
-        }
-        Relationships: []
-      }
     }
     Views: {
       [_ in never]: never

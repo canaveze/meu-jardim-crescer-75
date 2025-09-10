@@ -9,7 +9,7 @@ import { Plant } from "@/types/plant";
 import { toast } from "sonner";
 
 interface AddPlantDialogProps {
-  onAddPlant: (plant: Omit<Plant, 'id'>) => void;
+  onAddPlant: (plant: Omit<Plant, 'id' | 'healthPoints'>) => void;
 }
 
 const colors = [

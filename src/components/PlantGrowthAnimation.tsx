@@ -5,6 +5,7 @@ interface PlantGrowthAnimationProps {
   stage: 'seed' | 'sprout' | 'sapling' | 'adult';
   completedTasks: number;
   totalTasks: number;
+  healthPoints?: number;
 }
 
 export const PlantGrowthAnimation = ({ stage, completedTasks, totalTasks }: PlantGrowthAnimationProps) => {

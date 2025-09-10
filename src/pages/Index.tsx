@@ -9,47 +9,125 @@ import { Input } from "@/components/ui/input";
 import { Leaf, Search, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+
+interface DatabasePlant {
+  id: number;
+  especie: string | null;
+  idade: number | null;
+  altura: number | null;
+  user_id: string;
+  health_points: number | null;
+  created_at: string;
+}
 
 const Index = () => {
   const navigate = useNavigate();
   const [plants, setPlants] = useState<Plant[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const { toast: uiToast } = useToast();
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
-      toast({
+      uiToast({
         title: "Erro ao sair",
         description: error.message,
         variant: "destructive",
       });
     } else {
-      toast({
-        title: "Logout realizado",
-        description: "Até logo!",
-      });
+      toast.success("Logout realizado com sucesso!");
       navigate("/auth");
     }
   };
 
-  useEffect(() => {
-    // Load plants from localStorage
-    const savedPlants = localStorage.getItem('myGarden_plants');
-    if (savedPlants) {
-      setPlants(JSON.parse(savedPlants));
+  const loadPlants = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('plantas')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      if (data) {
+        const convertedPlants: Plant[] = data.map((dbPlant: DatabasePlant) => ({
+          id: dbPlant.id.toString(),
+          species: dbPlant.especie || '',
+          age: dbPlant.idade || 0,
+          height: dbPlant.altura || 0,
+          color: 'Verde', // Default color since it's not in DB yet
+          healthPoints: dbPlant.health_points || 100
+        }));
+        setPlants(convertedPlants);
+      }
+    } catch (error: any) {
+      console.error('Error loading plants:', error);
+      uiToast({
+        title: "Erro ao carregar plantas",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadPlants();
   }, []);
 
-  const handleAddPlant = (newPlant: Omit<Plant, 'id'>) => {
-    const plantWithId: Plant = {
-      ...newPlant,
-      id: Date.now().toString()
-    };
-    
-    const updatedPlants = [...plants, plantWithId];
-    setPlants(updatedPlants);
-    localStorage.setItem('myGarden_plants', JSON.stringify(updatedPlants));
+  const handleAddPlant = async (newPlant: Omit<Plant, 'id' | 'healthPoints'>) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        uiToast({
+          title: "Erro",
+          description: "Usuário não autenticado",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('plantas')
+        .insert([
+          {
+            especie: newPlant.species,
+            idade: newPlant.age,
+            altura: newPlant.height,
+            user_id: user.id,
+            health_points: 100
+          }
+        ])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        const convertedPlant: Plant = {
+          id: data.id.toString(),
+          species: data.especie || '',
+          age: data.idade || 0,
+          height: data.altura || 0,
+          color: newPlant.color,
+          healthPoints: data.health_points || 100
+        };
+        
+        setPlants(prev => [convertedPlant, ...prev]);
+        toast.success("Planta adicionada com sucesso! 🌱");
+      }
+    } catch (error: any) {
+      console.error('Error adding plant:', error);
+      uiToast({
+        title: "Erro ao adicionar planta",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   const handlePlantClick = (plant: Plant) => {
@@ -101,7 +179,12 @@ const Index = () => {
         </div>
 
         {/* Plants Grid */}
-        {filteredPlants.length === 0 ? (
+        {loading ? (
+          <div className="text-center py-16">
+            <div className="w-8 h-8 mx-auto mb-4 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-muted-foreground">Carregando plantas...</p>
+          </div>
+        ) : filteredPlants.length === 0 ? (
           <div className="text-center py-16">
             {plants.length === 0 ? (
               <div className="space-y-4">

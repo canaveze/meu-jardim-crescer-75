@@ -4,6 +4,7 @@ export interface Plant {
   age: number;
   height: number;
   color: string;
+  healthPoints?: number;
 }
 
 export type TaskFrequencyType = 'daily' | 'weekly' | 'monthly';
