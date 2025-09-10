@@ -9,7 +9,7 @@ import { PlantGrowthAnimation } from "@/components/PlantGrowthAnimation";
 import { PlantProblemsSection } from "@/components/PlantProblemsSection";
 import { TaskFrequencySelector } from "@/components/TaskFrequencySelector";
 import { AuthGuard } from "@/components/AuthGuard";
-import { Plant, Task, TaskFrequency, Problem } from "@/types/plant";
+import { Plant, Task, TaskFrequency } from "@/types/plant";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -57,8 +57,8 @@ export const PlantDetail = () => {
   
   const [plant, setPlant] = useState<Plant | null>(null);
   const [tasks, setTasks] = useState<ExtendedTask[]>([]);
-  const [problems, setProblems] = useState<Problem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [plantHealth, setPlantHealth] = useState<number>(12);
 
   const getIconForTask = (taskName: string): string => {
     if (taskName.toLowerCase().includes('regar')) return 'droplets';
@@ -327,9 +327,6 @@ export const PlantDetail = () => {
     }
   };
 
-  const handleProblemsChange = (newProblems: Problem[]) => {
-    setProblems(newProblems);
-  };
 
   const getTaskProgress = (task: ExtendedTask) => {
     if (!task.frequency) return task.completed ? 100 : 0;
@@ -348,6 +345,9 @@ export const PlantDetail = () => {
   };
 
   const getPlantStage = () => {
+    // If health is 0, plant is dead
+    if (plantHealth === 0) return 'dead';
+    
     const completedTasks = tasks.filter(t => t.completed).length;
     const progress = completedTasks / tasks.length;
     
@@ -408,8 +408,10 @@ export const PlantDetail = () => {
             </div>
             {/* Health Points Display */}
             <div className="flex items-center gap-2 bg-card px-4 py-2 rounded-lg border">
-              <Heart className="w-5 h-5 text-red-500" />
-              <span className="font-semibold text-foreground">{plant.healthPoints}/100</span>
+              <Heart className={`w-5 h-5 ${plantHealth === 0 ? 'text-destructive' : plantHealth <= 3 ? 'text-yellow-500' : 'text-red-500'}`} />
+              <span className={`font-semibold ${plantHealth === 0 ? 'text-destructive' : 'text-foreground'}`}>
+                {plantHealth}/12
+              </span>
               <span className="text-xs text-muted-foreground">Saúde</span>
             </div>
           </div>
@@ -451,8 +453,7 @@ export const PlantDetail = () => {
               {/* Plant Problems Section */}
               <PlantProblemsSection
                 plantId={id!}
-                problems={problems}
-                onProblemsChange={handleProblemsChange}
+                onHealthChange={setPlantHealth}
               />
             </div>
 
@@ -549,7 +550,7 @@ export const PlantDetail = () => {
         stage={getPlantStage()}
         completedTasks={completedTasksCount}
         totalTasks={tasks.length}
-        healthPoints={plant.healthPoints}
+        healthPoints={plantHealth}
       />
             </div>
           </div>

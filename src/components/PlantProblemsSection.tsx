@@ -1,26 +1,39 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Leaf, Droplets, Bug, FileText, CheckCircle } from "lucide-react";
+import { AlertTriangle, Leaf, Droplets, Bug, FileText, CheckCircle, Eye } from "lucide-react";
 import { symptoms } from "@/data/symptoms";
 import { Symptom, Problem, CareReport } from "@/types/plant";
 import { CareReportModal } from "./CareReportModal";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface DatabaseReport {
+  id: number;
+  plant_id: number;
+  num_sintomas: number;
+  is_resolved: boolean;
+  created_at: string;
+  causas: string | null;
+  preventiva: string | null;
+  [key: string]: any; // For symptom columns
+}
 
 interface PlantProblemsSectionProps {
   plantId: string;
-  problems: Problem[];
-  onProblemsChange: (problems: Problem[]) => void;
+  onHealthChange: (healthPoints: number) => void;
 }
 
 export const PlantProblemsSection = ({ 
   plantId, 
-  problems, 
-  onProblemsChange 
+  onHealthChange 
 }: PlantProblemsSectionProps) => {
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [showReport, setShowReport] = useState<CareReport | null>(null);
+  const [reports, setReports] = useState<DatabaseReport[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -48,52 +61,179 @@ export const PlantProblemsSection = ({
     );
   };
 
-  const generateReport = () => {
-    if (selectedSymptoms.length === 0) return;
+  const loadReports = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('relatorios')
+        .select('*')
+        .eq('plant_id', parseInt(plantId))
+        .order('created_at', { ascending: false });
 
-    const problemId = `problem-${Date.now()}`;
-    const reportId = `report-${Date.now()}`;
-    
-    // Create new problem
-    const newProblem: Problem = {
-      id: problemId,
-      plantId,
-      symptoms: selectedSymptoms,
-      detectedAt: new Date(),
-      resolved: false,
-      generatedTasks: []
-    };
-
-    // Generate care report
-    const selectedSymptomObjects = symptoms.filter(s => selectedSymptoms.includes(s.id));
-    
-    const report: CareReport = {
-      id: reportId,
-      plantId,
-      problemId,
-      symptoms: selectedSymptomObjects,
-      description: `Foram detectados ${selectedSymptoms.length} sintomas na planta.`,
-      possibleCauses: [],
-      suggestedTasks: [],
-      preventiveMeasures: [],
-      generatedAt: new Date()
-    };
-
-    // Update problems
-    onProblemsChange([...problems, newProblem]);
-    
-    // Show report
-    setShowReport(report);
-    
-    // Clear selection
-    setSelectedSymptoms([]);
+      if (error) throw error;
+      
+      setReports(data || []);
+      
+      // Calculate health based on unresolved reports
+      const unresolvedCount = (data || []).filter(r => !r.is_resolved).length;
+      const healthPoints = Math.max(0, 12 - unresolvedCount);
+      onHealthChange(healthPoints);
+    } catch (error: any) {
+      console.error('Error loading reports:', error);
+      toast.error("Erro ao carregar relatórios");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const resolveProblem = (problemId: string) => {
-    const updatedProblems = problems.map(p => 
-      p.id === problemId ? { ...p, resolved: true } : p
-    );
-    onProblemsChange(updatedProblems);
+  useEffect(() => {
+    loadReports();
+  }, [plantId]);
+
+  const generateReport = async () => {
+    if (selectedSymptoms.length === 0) return;
+
+    try {
+      // Prepare symptom data for database
+      const symptomData: any = {
+        plant_id: parseInt(plantId),
+        num_sintomas: selectedSymptoms.length,
+        is_resolved: false
+      };
+
+      // Map selected symptoms to database columns
+      selectedSymptoms.forEach(symptomId => {
+        switch (symptomId) {
+          case 'folhas-murchas':
+            symptomData.Folhas_murchas = true;
+            break;
+          case 'folhas-amareladas':
+            symptomData.Folhas_amareladas = true;
+            break;
+          case 'manchas-marrons':
+            symptomData.Manchas_marrons = true;
+            break;
+          case 'manchas-alaranjadas':
+            symptomData.Manchas_alaranjadas = true;
+            break;
+          case 'folhas-deformadas':
+            symptomData.Folhas_deformadas = true;
+            break;
+          case 'solo-seco':
+            symptomData.Solo_seco = true;
+            break;
+          case 'solo-encharcado':
+            symptomData.Solo_encharcado = true;
+            break;
+          case 'pulgoes':
+            symptomData.Pulgoes = true;
+            break;
+          case 'moscas-brancas':
+            symptomData['Moscas-brancas'] = true;
+            break;
+          case 'acaros':
+            symptomData.Acaros = true;
+            break;
+          case 'fungos':
+            symptomData.Fungos = true;
+            break;
+          case 'mofo':
+            symptomData.Mofo = true;
+            break;
+        }
+      });
+
+      const { data, error } = await supabase
+        .from('relatorios')
+        .insert([symptomData])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Generate care report for display
+      const selectedSymptomObjects = symptoms.filter(s => selectedSymptoms.includes(s.id));
+      
+      const report: CareReport = {
+        id: data.id.toString(),
+        plantId,
+        problemId: data.id.toString(),
+        symptoms: selectedSymptomObjects,
+        description: `Foram detectados ${selectedSymptoms.length} sintomas na planta.`,
+        possibleCauses: [],
+        suggestedTasks: [],
+        preventiveMeasures: [],
+        generatedAt: new Date(data.created_at)
+      };
+
+      // Reload reports and update health
+      await loadReports();
+      
+      // Show report
+      setShowReport(report);
+      
+      // Clear selection
+      setSelectedSymptoms([]);
+      
+      toast.success("Relatório gerado com sucesso!");
+    } catch (error: any) {
+      console.error('Error generating report:', error);
+      toast.error("Erro ao gerar relatório");
+    }
+  };
+
+  const resolveReport = async (reportId: number) => {
+    try {
+      const { error } = await supabase
+        .from('relatorios')
+        .update({ is_resolved: true })
+        .eq('id', reportId);
+
+      if (error) throw error;
+
+      // Reload reports and update health
+      await loadReports();
+      
+      toast.success("Relatório resolvido! Saúde da planta recuperada! 💚");
+    } catch (error: any) {
+      console.error('Error resolving report:', error);
+      toast.error("Erro ao resolver relatório");
+    }
+  };
+
+  const viewReport = (report: DatabaseReport) => {
+    // Convert database report to CareReport format
+    const selectedSymptomIds: string[] = [];
+    
+    // Map database columns back to symptom IDs
+    if (report.Folhas_murchas) selectedSymptomIds.push('folhas-murchas');
+    if (report.Folhas_amareladas) selectedSymptomIds.push('folhas-amareladas');
+    if (report.Manchas_marrons) selectedSymptomIds.push('manchas-marrons');
+    if (report.Manchas_alaranjadas) selectedSymptomIds.push('manchas-alaranjadas');
+    if (report.Folhas_deformadas) selectedSymptomIds.push('folhas-deformadas');
+    if (report.Solo_seco) selectedSymptomIds.push('solo-seco');
+    if (report['Solo _encharcado']) selectedSymptomIds.push('solo-encharcado');
+    if (report.Pulgoes) selectedSymptomIds.push('pulgoes');
+    if (report['Moscas-brancas']) selectedSymptomIds.push('moscas-brancas');
+    if (report.Acaros) selectedSymptomIds.push('acaros');
+    if (report.Fungos) selectedSymptomIds.push('fungos');
+    if (report.Mofo) selectedSymptomIds.push('mofo');
+
+    const selectedSymptomObjects = symptoms.filter(s => selectedSymptomIds.includes(s.id));
+    
+    const careReport: CareReport = {
+      id: report.id.toString(),
+      plantId,
+      problemId: report.id.toString(),
+      symptoms: selectedSymptomObjects,
+      description: `Foram detectados ${report.num_sintomas} sintomas na planta.`,
+      possibleCauses: report.causas ? [report.causas] : [],
+      suggestedTasks: [],
+      preventiveMeasures: report.preventiva ? [report.preventiva] : [],
+      generatedAt: new Date(report.created_at)
+    };
+
+    setShowReport(careReport);
   };
 
   const symptomsByCategory = symptoms.reduce((acc, symptom) => {
@@ -111,32 +251,48 @@ export const PlantProblemsSection = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Current Problems */}
-        {problems.length > 0 && (
+        {/* Current Reports */}
+        {loading ? (
+          <div className="text-center py-4">
+            <div className="w-6 h-6 mx-auto border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <p className="text-sm text-muted-foreground mt-2">Carregando relatórios...</p>
+          </div>
+        ) : reports.length > 0 && (
           <div className="space-y-3">
-            <h4 className="text-sm font-medium text-muted-foreground">Problemas Detectados</h4>
-            {problems.map((problem) => (
-              <div key={problem.id} className="flex items-center justify-between p-3 border border-destructive/20 rounded-lg bg-destructive/5">
+            <h4 className="text-sm font-medium text-muted-foreground">Relatórios de Problemas</h4>
+            {reports.map((report) => (
+              <div key={report.id} className="flex items-center justify-between p-3 border border-destructive/20 rounded-lg bg-destructive/5">
                 <div className="flex items-center gap-2">
-                  <Badge variant={problem.resolved ? "secondary" : "destructive"} className="gap-1">
-                    {problem.resolved ? <CheckCircle className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
-                    {problem.symptoms.length} sintomas
+                  <Badge variant={report.is_resolved ? "secondary" : "destructive"} className="gap-1">
+                    {report.is_resolved ? <CheckCircle className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+                    {report.num_sintomas} sintomas
                   </Badge>
                   <span className="text-sm text-muted-foreground">
-                    {new Date(problem.detectedAt).toLocaleDateString()}
+                    {new Date(report.created_at).toLocaleDateString()}
                   </span>
                 </div>
-                {!problem.resolved && (
+                <div className="flex gap-2">
                   <Button
                     size="sm"
-                    variant="outline"
-                    onClick={() => resolveProblem(problem.id)}
+                    variant="ghost"
+                    onClick={() => viewReport(report)}
                     className="gap-1 text-xs"
                   >
-                    <CheckCircle className="w-3 h-3" />
-                    Resolver
+                    <Eye className="w-3 h-3" />
+                    Visualizar
                   </Button>
-                )}
+                  {!report.is_resolved && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => resolveReport(report.id)}
+                      className="gap-1 text-xs"
+                    >
+                      <CheckCircle className="w-3 h-3" />
+                      Resolver
+                    </Button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -191,9 +347,29 @@ export const PlantProblemsSection = ({
         <CareReportModal
           report={showReport}
           onClose={() => setShowReport(null)}
-          onTasksGenerated={(tasks) => {
-            // Handle task generation from report
-            console.log('Generated tasks:', tasks);
+          onTasksGenerated={async (tasks, reportId) => {
+            try {
+              // Add tasks to database as health tasks
+              const tasksToInsert = tasks.map(task => ({
+                tarefa: task.name,
+                idplanta: parseInt(plantId),
+                quantidade: 1,
+                completed: false,
+                is_health_task: true,
+                report_id: parseInt(reportId)
+              }));
+
+              const { error } = await supabase
+                .from('tarefas')
+                .insert(tasksToInsert);
+
+              if (error) throw error;
+
+              toast.success(`${tasks.length} tarefa${tasks.length > 1 ? 's' : ''} de saúde adicionada${tasks.length > 1 ? 's' : ''}!`);
+            } catch (error: any) {
+              console.error('Error generating health tasks:', error);
+              toast.error("Erro ao gerar tarefas de saúde");
+            }
           }}
         />
       )}

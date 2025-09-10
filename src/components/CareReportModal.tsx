@@ -11,7 +11,7 @@ import { symptomToTasks, symptomDescriptions } from "@/data/symptoms";
 interface CareReportModalProps {
   report: CareReport;
   onClose: () => void;
-  onTasksGenerated: (tasks: Task[]) => void;
+  onTasksGenerated: (tasks: Task[], reportId: string) => void;
 }
 
 export const CareReportModal = ({ 
@@ -55,7 +55,7 @@ export const CareReportModal = ({
     const tasksToGenerate = availableTasks.filter(task => 
       selectedTasks.includes(task.id)
     );
-    onTasksGenerated(tasksToGenerate);
+    onTasksGenerated(tasksToGenerate, report.id);
     onClose();
   };
 

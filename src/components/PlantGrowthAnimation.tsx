@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { Sprout, Flower, TreePine } from "lucide-react";
+import { Sprout, Flower, TreePine, Skull } from "lucide-react";
 
 interface PlantGrowthAnimationProps {
-  stage: 'seed' | 'sprout' | 'sapling' | 'adult';
+  stage: 'seed' | 'sprout' | 'sapling' | 'adult' | 'dead';
   completedTasks: number;
   totalTasks: number;
   healthPoints?: number;
 }
 
-export const PlantGrowthAnimation = ({ stage, completedTasks, totalTasks }: PlantGrowthAnimationProps) => {
+export const PlantGrowthAnimation = ({ stage, completedTasks, totalTasks, healthPoints }: PlantGrowthAnimationProps) => {
   const [animate, setAnimate] = useState(false);
 
   useEffect(() => {
@@ -26,6 +26,14 @@ export const PlantGrowthAnimation = ({ stage, completedTasks, totalTasks }: Plan
     const baseClasses = `transition-all duration-700 ${animate ? 'animate-sprout' : ''}`;
     
     switch (stage) {
+      case 'dead':
+        return (
+          <div className={`${baseClasses} flex flex-col items-center`}>
+            <Skull className="w-16 h-16 text-destructive animate-pulse" />
+            <div className="w-3 h-6 bg-muted rounded-full opacity-50" />
+          </div>
+        );
+      
       case 'seed':
         return (
           <div className={`${baseClasses} w-4 h-4 bg-soil rounded-full shadow-md`} />
@@ -94,11 +102,17 @@ export const PlantGrowthAnimation = ({ stage, completedTasks, totalTasks }: Plan
       
       <div className="mt-3 text-center">
         <p className="text-sm font-medium text-card-foreground capitalize">
+          {stage === 'dead' && 'Planta Morta'}
           {stage === 'seed' && 'Semente'}
           {stage === 'sprout' && 'Broto'}
           {stage === 'sapling' && 'Muda'}
           {stage === 'adult' && 'Planta Adulta'}
         </p>
+        {healthPoints !== undefined && (
+          <p className="text-xs text-muted-foreground mt-1">
+            Saúde: {healthPoints}/12
+          </p>
+        )}
       </div>
     </div>
   );
