@@ -21,6 +21,7 @@ export type Database = {
           especie: string | null
           id: number
           idade: number | null
+          user_id: number
         }
         Insert: {
           altura?: number | null
@@ -28,6 +29,7 @@ export type Database = {
           especie?: string | null
           id?: number
           idade?: number | null
+          user_id: number
         }
         Update: {
           altura?: number | null
@@ -35,6 +37,7 @@ export type Database = {
           especie?: string | null
           id?: number
           idade?: number | null
+          user_id?: number
         }
         Relationships: []
       }
@@ -119,6 +122,27 @@ export type Database = {
           idplanta?: number | null
           quantidade?: number | null
           tarefa?: string | null
+        }
+        Relationships: []
+      }
+      usuario: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: number
+          senha: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: number
+          senha?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: number
+          senha?: string | null
         }
         Relationships: []
       }
