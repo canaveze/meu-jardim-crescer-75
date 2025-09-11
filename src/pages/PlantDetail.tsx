@@ -119,7 +119,7 @@ export const PlantDetail = () => {
             type: 'daily' as const,
             amount: dbTask.quantidade
           } : undefined,
-          completedCount: 0,
+          completedCount: (dbTask as any).completed_count || 0,
           isHealthTask: dbTask.is_health_task || false,
           reportId: dbTask.report_id || undefined
         }));
@@ -142,10 +142,10 @@ export const PlantDetail = () => {
       const today = new Date().toDateString();
 
       if (lastReset !== today) {
-        // Reset daily tasks (set completed to false for non-health tasks)
+        // Reset daily tasks (set completed to false and completed_count to 0 for non-health tasks)
         const { error: resetError } = await supabase
           .from('tarefas')
-          .update({ completed: false })
+          .update({ completed: false, completed_count: 0 })
           .eq('idplanta', parseInt(id))
           .eq('is_health_task', false);
 
@@ -181,41 +181,77 @@ export const PlantDetail = () => {
     if (!task || !plant) return;
 
     try {
-      const newCompleted = !task.completed;
-      
-      // Update in database
-      const { error } = await supabase
-        .from('tarefas')
-        .update({ completed: newCompleted })
-        .eq('id', parseInt(taskId));
-
-      if (error) throw error;
-
-      // Update health points if it's a health task
-      if (task.isHealthTask && newCompleted) {
-        const newHealthPoints = Math.min((plant.healthPoints || 100) + 10, 100);
+      if (task.frequency) {
+        // For tasks with frequency, increment/decrement completed count
+        const currentCount = task.completedCount || 0;
+        const newCount = Math.max(0, Math.min(currentCount + 1, task.frequency.amount));
+        const isFullyCompleted = newCount >= task.frequency.amount;
         
-        const { error: plantError } = await supabase
-          .from('plantas')
-          .update({ health_points: newHealthPoints })
-          .eq('id', parseInt(plant.id));
+        // Update in database
+        const { error } = await supabase
+          .from('tarefas')
+          .update({ 
+            completed_count: newCount,
+            completed: isFullyCompleted
+          })
+          .eq('id', parseInt(taskId));
 
-        if (plantError) throw plantError;
+        if (error) throw error;
 
-        setPlant(prev => prev ? { ...prev, healthPoints: newHealthPoints } : null);
-        toast.success(`Tarefa de saúde concluída! +10 pontos de saúde 💚`);
-      } else if (newCompleted) {
-        toast.success("Tarefa concluída! 🌱");
+        // Update local state
+        setTasks(prevTasks => 
+          prevTasks.map(t => 
+            t.id === taskId ? { 
+              ...t, 
+              completedCount: newCount,
+              completed: isFullyCompleted
+            } : t
+          )
+        );
+
+        if (isFullyCompleted && newCount === task.frequency.amount) {
+          toast.success("Tarefa totalmente concluída! 🌱");
+        } else if (newCount > currentCount) {
+          toast.success(`${newCount}/${task.frequency.amount} completado`);
+        }
       } else {
-        toast.info("Tarefa desmarcada");
-      }
+        // For health tasks without frequency, use old toggle logic
+        const newCompleted = !task.completed;
+        
+        // Update in database
+        const { error } = await supabase
+          .from('tarefas')
+          .update({ completed: newCompleted })
+          .eq('id', parseInt(taskId));
 
-      // Update local state
-      setTasks(prevTasks => 
-        prevTasks.map(t => 
-          t.id === taskId ? { ...t, completed: newCompleted } : t
-        )
-      );
+        if (error) throw error;
+
+        // Update health points if it's a health task
+        if (task.isHealthTask && newCompleted) {
+          const newHealthPoints = Math.min((plant.healthPoints || 100) + 10, 100);
+          
+          const { error: plantError } = await supabase
+            .from('plantas')
+            .update({ health_points: newHealthPoints })
+            .eq('id', parseInt(plant.id));
+
+          if (plantError) throw plantError;
+
+          setPlant(prev => prev ? { ...prev, healthPoints: newHealthPoints } : null);
+          toast.success(`Tarefa de saúde concluída! +10 pontos de saúde 💚`);
+        } else if (newCompleted) {
+          toast.success("Tarefa concluída! 🌱");
+        } else {
+          toast.info("Tarefa desmarcada");
+        }
+
+        // Update local state
+        setTasks(prevTasks => 
+          prevTasks.map(t => 
+            t.id === taskId ? { ...t, completed: newCompleted } : t
+          )
+        );
+      }
 
     } catch (error: any) {
       console.error('Error updating task:', error);
@@ -339,6 +375,7 @@ export const PlantDetail = () => {
             idplanta: parseInt(plant.id),
             quantidade: 1,
             completed: false,
+            completed_count: 0,
             is_health_task: false
           }
         ])
@@ -380,11 +417,7 @@ export const PlantDetail = () => {
     if (!task.frequency) return task.name;
     const current = task.completedCount || 0;
     const total = task.frequency.amount;
-    
-    const periodText = task.frequency.type === 'daily' ? 'dia' : 
-                       task.frequency.type === 'weekly' ? 'semana' : 'mês';
-    
-    return `${task.name} (${current}/${total} por ${periodText})`;
+    return `${task.name} (${current}/${total})`;
   };
 
   const getPlantStage = () => {

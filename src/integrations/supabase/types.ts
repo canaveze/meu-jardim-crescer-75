@@ -113,6 +113,7 @@ export type Database = {
       tarefas: {
         Row: {
           completed: boolean | null
+          completed_count: number | null
           created_at: string
           id: number
           idplanta: number | null
@@ -123,6 +124,7 @@ export type Database = {
         }
         Insert: {
           completed?: boolean | null
+          completed_count?: number | null
           created_at?: string
           id?: number
           idplanta?: number | null
@@ -133,6 +135,7 @@ export type Database = {
         }
         Update: {
           completed?: boolean | null
+          completed_count?: number | null
           created_at?: string
           id?: number
           idplanta?: number | null
