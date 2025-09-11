@@ -22,31 +22,17 @@ export const TaskFrequencySelector = ({
     frequency || { type: 'daily', amount: 1 }
   );
 
-  const handleTypeChange = (type: TaskFrequencyType) => {
-    const newFrequency = { ...tempFrequency, type };
-    setTempFrequency(newFrequency);
-    onFrequencyChange(newFrequency);
-  };
-
   const handleAmountChange = (amount: string) => {
-    const newFrequency = { ...tempFrequency, amount: parseInt(amount) };
+    const newFrequency = { type: 'daily' as TaskFrequencyType, amount: parseInt(amount) };
     setTempFrequency(newFrequency);
     onFrequencyChange(newFrequency);
   };
 
-  const getIcon = () => {
-    switch (tempFrequency.type) {
-      case 'daily': return <Clock className="w-4 h-4" />;
-      case 'weekly': return <Calendar className="w-4 h-4" />;
-      case 'monthly': return <Repeat className="w-4 h-4" />;
-    }
-  };
+  const getIcon = () => <Clock className="w-4 h-4" />;
 
   const getLabel = () => {
-    const { type, amount } = tempFrequency;
-    if (type === 'daily') return amount === 1 ? 'vez por dia' : 'vezes por dia';
-    if (type === 'weekly') return amount === 1 ? 'vez por semana' : 'vezes por semana';
-    return amount === 1 ? 'vez por mês' : 'vezes por mês';
+    const { amount } = tempFrequency;
+    return amount === 1 ? 'vez por dia' : 'vezes por dia';
   };
 
   if (!frequency) {
@@ -72,35 +58,20 @@ export const TaskFrequencySelector = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label className="text-xs text-muted-foreground">Quantidade</Label>
-            <Select value={tempFrequency.amount.toString()} onValueChange={handleAmountChange}>
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((num) => (
-                  <SelectItem key={num} value={num.toString()}>
-                    {num}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label className="text-xs text-muted-foreground">Período</Label>
-            <Select value={tempFrequency.type} onValueChange={handleTypeChange}>
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="daily">Dia</SelectItem>
-                <SelectItem value="weekly">Semana</SelectItem>
-                <SelectItem value="monthly">Mês</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <div>
+          <Label className="text-xs text-muted-foreground">Quantidade por dia</Label>
+          <Select value={tempFrequency.amount.toString()} onValueChange={handleAmountChange}>
+            <SelectTrigger className="h-8">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((num) => (
+                <SelectItem key={num} value={num.toString()}>
+                  {num}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="flex items-center justify-between">
