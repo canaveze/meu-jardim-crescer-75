@@ -530,108 +530,113 @@ export const PlantDetail = () => {
                   </div>
                 </CardContent>
               </Card>
+            </div>
 
-              {/* Plant Problems Section */}
-              <PlantProblemsSection
-                plantId={id!}
-                onHealthChange={setPlantHealth}
-                onTasksAdded={loadPlantData}
+            {/* Middle Column - Plant Animation */}
+            <div className="lg:sticky lg:top-4">
+              <PlantGrowthAnimation
+                stage={getPlantStage()}
+                completedTasks={completedTasksCount}
+                totalTasks={tasks.length}
+                healthPoints={plantHealth}
               />
             </div>
 
-            {/* Middle Column - Tasks */}
+            {/* Right Column - Empty for now */}
             <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center justify-between">
-                    <span>Tarefas Diárias</span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setShowAddTaskModal(true)}
-                      className="gap-1"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Nova Tarefa
-                    </Button>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {tasks.map((task) => (
-                    <div key={task.id} className="space-y-3">
-                      <div className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
-                        task.isHealthTask 
-                          ? 'border-blue-200 bg-blue-50/50 hover:bg-blue-100/50' 
-                          : 'border-border/50 hover:bg-accent/30'
-                      }`}>
-                        <Checkbox
-                          id={task.id}
-                          checked={task.completed}
-                          onCheckedChange={() => handleTaskToggle(task.id)}
-                          className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                        />
-                        <label
-                          htmlFor={task.id}
-                          className={`flex-1 flex items-center gap-2 cursor-pointer ${
-                            task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
-                          }`}
-                        >
-                          {renderTaskIcon(task.icon)}
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              {getTaskDisplayText(task)}
-                              {task.isHealthTask && (
-                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700">
-                                  Saúde
-                                </Badge>
-                              )}
-                            </div>
-                            {task.frequency && (
-                              <div className="w-full bg-secondary rounded-full h-1.5 mt-1">
-                                <div 
-                                  className="bg-primary h-1.5 rounded-full transition-all duration-300"
-                                  style={{ width: `${getTaskProgress(task)}%` }}
-                                />
-                              </div>
+            </div>
+          </div>
+
+          {/* Full Width Sections Below */}
+          <div className="mt-6 space-y-6">
+            {/* Daily Tasks Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between">
+                  <span>Tarefas Diárias</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowAddTaskModal(true)}
+                    className="gap-1"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Nova Tarefa
+                  </Button>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {tasks.map((task) => (
+                  <div key={task.id} className="space-y-3">
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border transition-colors ${
+                      task.isHealthTask 
+                        ? 'border-blue-200 bg-blue-50/50 hover:bg-blue-100/50' 
+                        : 'border-border/50 hover:bg-accent/30'
+                    }`}>
+                      <Checkbox
+                        id={task.id}
+                        checked={task.completed}
+                        onCheckedChange={() => handleTaskToggle(task.id)}
+                        className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      />
+                      <label
+                        htmlFor={task.id}
+                        className={`flex-1 flex items-center gap-2 cursor-pointer ${
+                          task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
+                        }`}
+                      >
+                        {renderTaskIcon(task.icon)}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            {getTaskDisplayText(task)}
+                            {task.isHealthTask && (
+                              <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-700">
+                                Saúde
+                              </Badge>
                             )}
                           </div>
-                        </label>
-                        {!task.isHealthTask && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => toggleFrequencySelector(task.id)}
-                            className="gap-1 text-muted-foreground hover:text-foreground"
-                          >
-                            {task.frequency ? <Clock className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
-                          </Button>
-                        )}
-                      </div>
-
-                      {task.showFrequencySelector && (
-                        <div className="pl-6">
-                          <TaskFrequencySelector
-                            frequency={task.frequency}
-                            onFrequencyChange={(freq) => handleTaskFrequencyChange(task.id, freq)}
-                            onRemoveFrequency={() => handleRemoveFrequency(task.id)}
-                          />
+                          {task.frequency && (
+                            <div className="w-full bg-secondary rounded-full h-1.5 mt-1">
+                              <div 
+                                className="bg-primary h-1.5 rounded-full transition-all duration-300"
+                                style={{ width: `${getTaskProgress(task)}%` }}
+                              />
+                            </div>
+                          )}
                         </div>
+                      </label>
+                      {!task.isHealthTask && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => toggleFrequencySelector(task.id)}
+                          className="gap-1 text-muted-foreground hover:text-foreground"
+                        >
+                          {task.frequency ? <Clock className="w-4 h-4" /> : <Settings className="w-4 h-4" />}
+                        </Button>
                       )}
                     </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
 
-            {/* Right Column - Plant Animation */}
-            <div className="lg:sticky lg:top-4">
-      <PlantGrowthAnimation
-        stage={getPlantStage()}
-        completedTasks={completedTasksCount}
-        totalTasks={tasks.length}
-        healthPoints={plantHealth}
-      />
-            </div>
+                    {task.showFrequencySelector && (
+                      <div className="pl-6">
+                        <TaskFrequencySelector
+                          frequency={task.frequency}
+                          onFrequencyChange={(freq) => handleTaskFrequencyChange(task.id, freq)}
+                          onRemoveFrequency={() => handleRemoveFrequency(task.id)}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            {/* Plant Problems Section */}
+            <PlantProblemsSection
+              plantId={id!}
+              onHealthChange={setPlantHealth}
+              onTasksAdded={loadPlantData}
+            />
           </div>
         </div>
 
